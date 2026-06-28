@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "git": {
+      "command": "node",
+      "args": ["/Users/vikas.sharma/Documents/Projects/SBA/hack/.mcp/git-server/index.js"],
+      "env": {
+        "REPO_PATH": "/Users/vikas.sharma/Documents/Projects/SBA/hack",
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+        "GITHUB_USERNAME": "vs193928"
+      }
+    }
+  }
+}

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SBA_ETran version="9.2" environment="prod" reason="for electronic portfolio">
+  <App>
+    <Loan action="locate">
+      <LoanNmb>1234567890</LoanNmb>
+      <LoanAppNmb>9876543210</LoanAppNmb>
+      <LoanAppStatCd>1.0</LoanAppStatCd>
+      <LoanAppStatDt>Sep 15 2021 12:00AM</LoanAppStatDt>
+      <LoanNm>ACME BAKERY LLC</LoanNm>
+      <LoanTypCd>7AG</LoanTypCd>
+      <ProcessingMethodCd>7AG</ProcessingMethodCd>
+      <RequestedAmt>150000.00</RequestedAmt>
+      <ApprovedAmt>150000.00</ApprovedAmt>
+      <SBAGntyPct>75.000</SBAGntyPct>
+      <LoanTermMnths>120</LoanTermMnths>
+      <PymtFrequency>M</PymtFrequency>
+      <PymtAmt>1583.44</PymtAmt>
+      <NextInstlmntDueDt>Jul 01 2026 12:00AM</NextInstlmntDueDt>
+      <MaturityDt>Oct 01 2031 12:00AM</MaturityDt>
+      <NoteDt>Oct 01 2021 12:00AM</NoteDt>
+      <SBAServicingOffice>0740</SBAServicingOffice>
+      <FundDt>Oct 01 2021 12:00AM</FundDt>
+      <FirstDisbDt>Oct 08 2021 12:00AM</FirstDisbDt>
+      <UndisbAmt>0.00</UndisbAmt>
+      <OutstandingBalAmt>108600.00</OutstandingBalAmt>
+      <IntrstRateTypCd>V</IntrstRateTypCd>
+      <BaseRateCd>P</BaseRateCd>
+      <SpreadPct>2.750</SpreadPct>
+      <NAICSCd>311811</NAICSCd>
+      <NAICSYear>2022</NAICSYear>
+      <LenderLoanNmb>LDR-2021-00421</LenderLoanNmb>
+      <LenderApplicNmb>APP-2021-00421</LenderApplicNmb>
+      <RuralUrbanInd>U</RuralUrbanInd>
+      <RevolvingInd>N</RevolvingInd>
+      <SoldSecMarketInd>N</SoldSecMarketInd>
+    </Loan>
+
+    <Borrower action="locate">
+      <BusinessPersonInd>B</BusinessPersonInd>
+      <TaxId>123456789</TaxId>
+      <BusinessName>ACME BAKERY LLC</BusinessName>
+      <PhysStrtName1>742 Evergreen Terrace</PhysStrtName1>
+      <PhysCityName>Springfield</PhysCityName>
+      <PhysStCd>IL</PhysStCd>
+      <PhysZipCd>62701</PhysZipCd>
+      <PrimaryPhone>2175550101</PrimaryPhone>
+      <PrimaryEmail>owner@acmebakery.com</PrimaryEmail>
+      <LegalOrgnztnCd>5</LegalOrgnztnCd>
+      <NAICSCd>311811</NAICSCd>
+      <EmployeeSize>12</EmployeeSize>
+      <RevenueAmt>840000.00</RevenueAmt>
+      <BnkrptcyInd>N</BnkrptcyInd>
+      <ConvictdInd>N</ConvictdInd>
+      <PrevGovFinInd>N</PrevGovFinInd>
+      <VetCd>0</VetCd>
+      <GndrCd>M</GndrCd>
+      <EthnicCd>NH</EthnicCd>
+      <USCitznInd>US</USCitznInd>
+    </Borrower>
+
+    <Principal action="locate">
+      <BusinessPersonInd>P</BusinessPersonInd>
+      <TaxId>987654321</TaxId>
+      <FirstName>HOMER</FirstName>
+      <LastName>SIMPSON</LastName>
+      <MiddleInitial>J</MiddleInitial>
+      <OwnershipPct>100.000</OwnershipPct>
+      <PhysStrtName1>742 Evergreen Terrace</PhysStrtName1>
+      <PhysCityName>Springfield</PhysCityName>
+      <PhysStCd>IL</PhysStCd>
+      <PhysZipCd>62701</PhysZipCd>
+      <BirthDt>05/12/1956</BirthDt>
+      <USCitznInd>US</USCitznInd>
+      <VetCd>0</VetCd>
+      <ConvictdInd>N</ConvictdInd>
+      <FedEmplyAffiltInd>N</FedEmplyAffiltInd>
+      <GndrCd>M</GndrCd>
+      <EthnicCd>NH</EthnicCd>
+    </Principal>
+
+    <Guarantor action="locate">
+      <BusinessPersonInd>P</BusinessPersonInd>
+      <TaxId>987654321</TaxId>
+      <FirstName>HOMER</FirstName>
+      <LastName>SIMPSON</LastName>
+      <GuarTypeCD>F</GuarTypeCD>
+      <GuarAmt>150000.00</GuarAmt>
+      <PhysStrtName1>742 Evergreen Terrace</PhysStrtName1>
+      <PhysCityName>Springfield</PhysCityName>
+      <PhysStCd>IL</PhysStCd>
+      <PhysZipCd>62701</PhysZipCd>
+    </Guarantor>
+
+    <Collateral action="locate">
+      <CollateralSequenceNmb>1</CollateralSequenceNmb>
+      <TypCd>3</TypCd>
+      <SubtypCd>310</SubtypCd>
+      <DescriptionTxt>Commercial bakery equipment and fixtures</DescriptionTxt>
+      <MrktValuAmt>85000.00</MrktValuAmt>
+      <MrktValuDt>Sep 01 2021 12:00AM</MrktValuDt>
+      <MrktValuSourcCd>2</MrktValuSourcCd>
+      <LienPosition>1</LienPosition>
+      <SecurityAmt>85000.00</SecurityAmt>
+      <StrtName1>742 Evergreen Terrace</StrtName1>
+      <CityName>Springfield</CityName>
+      <StCd>IL</StCd>
+      <ZipCd>62701</ZipCd>
+      <StatusCd>1</StatusCd>
+      <InsFloodInd>N</InsFloodInd>
+      <InsRealEstHazInd>N</InsRealEstHazInd>
+      <InsPerPropHazInd>Y</InsPerPropHazInd>
+    </Collateral>
+
+    <Disbursement action="locate">
+      <DisbSeqNmb>1</DisbSeqNmb>
+      <DisbAmt>150000.00</DisbAmt>
+      <DisbDt>Oct 08 2021 12:00AM</DisbDt>
+      <DisbClosingCode>1</DisbClosingCode>
+      <UndisbAmt>0.00</UndisbAmt>
+      <DisbPayment>
+        <DisbSeqNmb>1</DisbSeqNmb>
+        <PaymentAmt>150000.00</PaymentAmt>
+        <PaymentDt>Oct 08 2021 12:00AM</PaymentDt>
+        <PaymentType>A</PaymentType>
+        <ACHBankName>FIRST NATIONAL BANK OF SPRINGFIELD</ACHBankName>
+        <PayeeName>ACME BAKERY LLC</PayeeName>
+      </DisbPayment>
+    </Disbursement>
+
+    <Interest action="locate">
+      <IntrstRateTypCd>V</IntrstRateTypCd>
+      <BaseRateCd>P</BaseRateCd>
+      <SpreadPct>2.750</SpreadPct>
+      <FixedRatePct>0.000</FixedRatePct>
+      <CeilingPct>0.000</CeilingPct>
+      <FloorPct>0.000</FloorPct>
+      <CalendarBasisCode>A</CalendarBasisCode>
+    </Interest>
+
+    <UseOfProceeds action="locate">
+      <ProceedTypCd>1</ProceedTypCd>
+      <LoanProceedTypCd>EQ</LoanProceedTypCd>
+      <ProceedAmt>90000.00</ProceedAmt>
+    </UseOfProceeds>
+    <UseOfProceeds action="locate">
+      <ProceedTypCd>2</ProceedTypCd>
+      <LoanProceedTypCd>WC</LoanProceedTypCd>
+      <ProceedAmt>60000.00</ProceedAmt>
+    </UseOfProceeds>
+
+    <FinancialInformation action="view">
+      <LoanStatusCd>1.0</LoanStatusCd>
+      <LoanTermMnths>120</LoanTermMnths>
+      <MaturityDt>Oct 01 2031 12:00AM</MaturityDt>
+      <OutstandingBalanceAmt>108600.00</OutstandingBalanceAmt>
+      <PrincipalBalanceAmt>108600.00</PrincipalBalanceAmt>
+      <AccruedInterestAmt>312.45</AccruedInterestAmt>
+      <UndisbAmt>0.00</UndisbAmt>
+      <PymtAmt>1583.44</PymtAmt>
+      <LoanNextInstlmntDueDt>Jul 01 2026 12:00AM</LoanNextInstlmntDueDt>
+      <SBAGntyPct>75.000</SBAGntyPct>
+      <SBAInterestPct>0.10250</SBAInterestPct>
+      <SoldSecMarketInd>N</SoldSecMarketInd>
+      <LendrNm>FIRST NATIONAL BANK OF SPRINGFIELD</LendrNm>
+      <LendrStr1Nm>100 Main Street</LendrStr1Nm>
+      <LendrCtyNm>Springfield</LendrCtyNm>
+      <LendrZip5Cd>62701</LendrZip5Cd>
+      <UnderwritingBy>LNDR</UnderwritingBy>
+    </FinancialInformation>
+
+  </App>
+</SBA_ETran>

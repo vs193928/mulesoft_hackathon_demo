@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
+
+    <configuration-properties doc:name="Configuration Properties" file="configs/config-${env}.yaml" />
+
+    <secure-properties:config name="Secure_Properties_Config"
+                              doc:name="Secure Properties Config"
+                              doc:id="58738444-8286-4ba9-a004-c6f858406a2a"
+                              file="configs/config-${env}-secure.yaml"
+                              key="${secure.key}" />
+
+    <http:listener-config name="HTTP_Listener_Config" doc:name="HTTP Listener Config">
+        <http:listener-connection host="${http.host}" port="${http.port}" />
+    </http:listener-config>
+
+    <db:config name="Quantico_DB_Config" doc:name="Quantico DB Config">
+        <db:oracle-connection host="${quantico.host}"
+                              port="${quantico.port}"
+                              serviceName="${quantico.service}"
+                              user="${secure::quantico.username}"
+                              password="${secure::quantico.password}" />
+    </db:config>
+     <db:config name="catweb2" doc:name="Quantico DB Config">
+        <db:oracle-connection host="${catweb2.host}"
+                              port="${catweb2.port}"
+                              serviceName="${catweb2.service}"
+                              user="${secure::catweb2.username}"
+                              password="${secure::catweb2.password}" />
+    </db:config>
+     <db:config name="catweb" doc:name="Quantico DB Config">
+        <db:oracle-connection host="${catweb.host}"
+                              port="${catweb.port}"
+                              serviceName="${catweb.service}"
+                              user="${secure::catweb.username}"
+                              password="${secure::catweb.password}" />
+    </db:config>
+
+    <flow name="get-sample-loan-identifiers-flow">
+        <http:listener config-ref="HTTP_Listener_Config"
+                       path="/sample-loans"
+                       allowedMethods="GET"
+                       doc:name="GET /sample-loans">
+            <http:response statusCode="#[vars.httpStatus default 200]" />
+        </http:listener>
+        <set-variable variableName="limit"
+                      value="#[((attributes.queryParams.limit default 10) as Number) default 10]"
+                      doc:name="Set Limit" />
+        <db:select config-ref="catweb" doc:name="Select sample loan identifiers">
+            <db:sql><![CDATA[
+SELECT LoanAppNmb AS loanApplicationNumber,
+       LoanNmb AS loanNumber
+  FROM (
+        SELECT LoanAppNmb, LoanNmb
+          FROM loan.LoanGntyTbl
+         WHERE LoanAppNmb IS NOT NULL
+           AND LoanNmb IS NOT NULL
+         ORDER BY LoanAppNmb DESC
+       )
+ WHERE ROWNUM <= :limit
+            ]]></db:sql>
+            <db:input-parameters><![CDATA[#[{
+                limit: vars.limit
+            }]]]></db:input-parameters>
+        </db:select>
+        <logger level="INFO" doc:name="Log sample loan count" message="#['Sample loan identifiers returned: ' ++ sizeOf(payload)]" />
+        <ee:transform doc:name="Return sample loan identifiers as JSON">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  count: sizeOf(payload),
+  records: payload
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+
+<flow name="invoke-extract-servicing-stored-procedure-flow">
+    <set-variable variableName="queryParamsLower"
+                  value="#[((attributes.queryParams default {}) as Object) mapObject ((value, key) -> { (lower(key as String)): value })]"
+                  doc:name="Normalize Query Param Keys" />
+    <set-variable variableName="loanApplicationNumber"
+                  value="#[(vars.queryParamsLower.loanapplicationnumber default '') as String]"
+                  doc:name="Set Loan Application Number" />
+    <set-variable variableName="loanNumber"
+                  value="#[(vars.queryParamsLower.loannumber default '') as String]"
+                  doc:name="Set Loan Number" />
+    <logger level="INFO" doc:name="Log inbound loan query params" message="#[&quot;Inbound queryParams=&quot; ++ write(attributes.queryParams default {}, 'application/json') ++ &quot;, loanApplicationNumber=&quot; ++ vars.loanApplicationNumber ++ &quot;, loanNumber=&quot; ++ vars.loanNumber]" />
+    <choice doc:name="Validate Identifier">
+        <when expression="#[isEmpty(vars.loanApplicationNumber) and isEmpty(vars.loanNumber)]">
+            <set-variable variableName="httpStatus" value="400" doc:name="Set HTTP 400" />
+            <set-variable variableName="errorMessage" value="Provide either loanApplicationNumber or loanNumber as a query parameter." doc:name="Set Error Message" />
+            <set-variable variableName="errorDescription" value="The request must include exactly one loan identifier." doc:name="Set Error Description" />
+            <ee:transform doc:name="Build missing identifier error">
+                <ee:message>
+                    <ee:set-payload resource="dwl/error-response.dwl" />
+                </ee:message>
+            </ee:transform>
+        </when>
+        <when expression="#[!isEmpty(vars.loanApplicationNumber) and !isEmpty(vars.loanNumber)]">
+            <set-variable variableName="httpStatus" value="400" doc:name="Set HTTP 400" />
+            <set-variable variableName="errorMessage" value="Provide only one loan identifier." doc:name="Set Error Message" />
+            <set-variable variableName="errorDescription" value="loanApplicationNumber and loanNumber are mutually exclusive." doc:name="Set Error Description" />
+            <ee:transform doc:name="Build mutually exclusive identifier error">
+                <ee:message>
+                    <ee:set-payload resource="dwl/error-response.dwl" />
+                </ee:message>
+            </ee:transform>
+        </when>
+        <otherwise>
+            <logger level="INFO" doc:name="Log DB call start" message="#[&quot;Start Loan.ExtractSelCSP loanApplicationNumber=&quot; ++ ((vars.loanApplicationNumber default &quot;&quot;) as String) ++ &quot;, loanNumber=&quot; ++ ((vars.loanNumber default &quot;&quot;) as String)]" />
+            <logger level="DEBUG" doc:name="Log stored procedure call details" message="#[&quot;Calling LOAN.EXTRACTSELCSP with p_LoanAppNmb=&quot; ++ ((vars.loanApplicationNumber default &quot;null&quot;) as String) ++ &quot;, p_LoanNmb=&quot; ++ ((vars.loanNumber default &quot;null&quot;) as String)]" />
+            <db:stored-procedure config-ref="catweb" doc:name="Call Loan.ExtractSelCSP">
+                <db:sql><![CDATA[#[readUrl('classpath://configs/extract-servicing-stored-procedure.sql', 'text/plain')]]]></db:sql>
+                <db:input-parameters><![CDATA[#[{
+                    p_LoanAppNmb: if (isEmpty(vars.loanApplicationNumber)) null else (vars.loanApplicationNumber as Number),
+                    p_LoanNmb: if (isEmpty(vars.loanNumber)) null else vars.loanNumber
+                }]]]></db:input-parameters>
+                <db:output-parameters>
+                    <db:output-parameter key="p_RetVal" type="INTEGER" />
+                    <db:output-parameter key="p_SelCur1" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur2" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur3" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur4" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur5" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur6" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur7" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur8" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur9" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur10" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur11" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur12" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur13" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur14" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur15" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur16" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur17" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur18" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur19" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur20" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur21" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur22" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur23" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur24" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur25" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur26" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur27" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur28" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur29" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur30" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur31" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur32" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur33" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur34" type="REF_CURSOR" />
+                    <db:output-parameter key="p_SelCur35" type="REF_CURSOR" />
+                </db:output-parameters>
+            </db:stored-procedure>
+            <logger level="INFO" doc:name="Log DB call end" message="#[&quot;End Loan.ExtractSelCSP loanApplicationNumber=&quot; ++ ((vars.loanApplicationNumber default &quot;&quot;) as String) ++ &quot;, loanNumber=&quot; ++ ((vars.loanNumber default &quot;&quot;) as String) ++ &quot;, p_RetVal=&quot; ++ ((payload.p_RetVal default &quot;&quot;) as String)]" />
+            <logger level="DEBUG" doc:name="Log stored procedure result details" message="#[&quot;LOAN.EXTRACTSELCSP returned p_RetVal=&quot; ++ ((payload.p_RetVal default &quot;&quot;) as String)]" />
+            <ee:transform doc:name="Transform stored procedure result to API response">
+                <ee:message>
+                    <ee:set-payload resource="dwl/extract-servicing-response.dwl" />
+                </ee:message>
+            </ee:transform>
+        </otherwise>
+    </choice>
+</flow>
+</mule>

@@ -1,0 +1,8 @@
+.DS_Store
+.mcp/git-server/node_modules/
+node_modules/
+*.local
+.env*
+.claude/
+.obsidian/
+modern_impl/.DS_Store

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <SharedEntryPoint>
+      <Inputs>
+        <MethodNamePhysical>ExtractServicing</MethodNamePhysical>
+        <CLSUsername>myUsername</CLSUsername>
+        <CLSPassword>myPassword</CLSPassword>
+        <CLSPIN>123456</CLSPIN>
+        <ApplicationNumber>1234567890</ApplicationNumber>
+        <SoftwareVendorCode>VENDOR123</SoftwareVendorCode>
+        <SoftwareVendorName>MyVendorName</SoftwareVendorName>
+        <EMail>user@example.com</EMail>
+        <ExtractOptions>env,cmp</ExtractOptions>
+        <ExtractReason>for electronic portfolio</ExtractReason>
+        <ExtractVersion>9.2</ExtractVersion>
+        <FormatOut>XML</FormatOut>
+      </Inputs>
+    </SharedEntryPoint>
+  </soap:Body>
+</soap:Envelope>

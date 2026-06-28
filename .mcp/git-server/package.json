@@ -1,0 +1,14 @@
+{
+  "name": "git-mcp-server",
+  "version": "1.0.0",
+  "description": "Local MCP server for Git and GitHub operations",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "simple-git": "^3.27.0"
+  }
+}
