@@ -1,0 +1,12 @@
+# ============================================================
+# sba-loan-servicing-sys-api — uat SECURE properties
+# ============================================================
+
+db:
+  catweb:
+    user: "![enc_uat_catweb_user]"
+    password: "![enc_uat_catweb_pass]"
+
+anypoint:
+  platform:
+    client_secret: "![enc_uat_platform_secret]"

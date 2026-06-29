@@ -1,0 +1,31 @@
+# ============================================================
+# sba-loan-servicing-sys-api — uat environment properties
+# ============================================================
+
+http:
+  port: "8081"
+
+api:
+  basePath: "/v1/cafs/loan-servicing"
+
+env: "uat"
+
+db:
+  catweb:
+    url: "jdbc:sqlserver://[MISSING_CONFIG_catweb_uat_host]:1433;databaseName=catweb"
+    driver: "com.microsoft.sqlserver.jdbc.SQLServerDriver"
+    minPoolSize: "2"
+    maxPoolSize: "15"
+    acquisitionTimeout: "30"
+    queryTimeout: "120"
+
+anypoint:
+  platform:
+    client_id: "ccd1782afc5e408592cfa1caf9a85700"
+
+api:
+  id: "[MISSING_CONFIG_api_id_uat]"
+
+log:
+  level: "INFO"
+  maskFields: "TaxId,BirthDt,PrimaryPhone,PrimaryEmail,AlienRgstrtnNmb"

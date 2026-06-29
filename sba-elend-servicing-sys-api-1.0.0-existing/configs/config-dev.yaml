@@ -1,0 +1,40 @@
+common:
+  orgId:      "d0bdc583-272a-429e-ae0f-e08b36c7581f"
+  apiName:    "sba-etran-db-health-check-sys-api"
+  apiVersion: "1.0.0"
+
+http:
+  host:        "0.0.0.0"
+  port:        "8081"
+  readTimeOut: "30000"
+
+api:
+  id: "0"
+
+
+catweb:
+  host:    "165.110.247.101"
+  port:    "1521"
+  service: "TSTCAFS1.sba.gov"
+
+
+quantico:
+  host:    "165.110.247.105"
+  port:    "1521"
+  service: "TSTCAFS5.sba.gov"
+
+
+catweb2:
+  host:    "165.110.247.104"
+  port:    "1521"
+  service: "TSTCAFS4.sba.gov"
+
+
+
+db:
+  pool:
+    minPoolSize:                "2"
+    maxPoolSize:                "10"
+    acquireIncrement:           "1"
+    preparedStatementCacheSize: "5"
+    maxWaitMillis:              "5000"

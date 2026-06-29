@@ -1,0 +1,31 @@
+# ============================================================
+# sba-loan-servicing-sys-api — qa environment properties
+# ============================================================
+
+http:
+  port: "8081"
+
+api:
+  basePath: "/v1/cafs/loan-servicing"
+
+env: "qa"
+
+db:
+  catweb:
+    url: "jdbc:sqlserver://[MISSING_CONFIG_catweb_qa_host]:1433;databaseName=catweb"
+    driver: "com.microsoft.sqlserver.jdbc.SQLServerDriver"
+    minPoolSize: "2"
+    maxPoolSize: "15"
+    acquisitionTimeout: "30"
+    queryTimeout: "120"
+
+anypoint:
+  platform:
+    client_id: "ccd1782afc5e408592cfa1caf9a85700"
+
+api:
+  id: "[MISSING_CONFIG_api_id_qa]"
+
+log:
+  level: "INFO"
+  maskFields: "TaxId,BirthDt,PrimaryPhone,PrimaryEmail,AlienRgstrtnNmb"

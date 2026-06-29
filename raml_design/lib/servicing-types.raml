@@ -1,0 +1,175 @@
+#%RAML 1.0 Library
+
+usage: |
+  API-specific response types for the SBA CAFS Loan Servicing System API.
+  All complex loan domain types (Loan, Borrower, Principal, Guarantor, Collateral,
+  Disbursement, Interest, UseOfProceeds, etc.) are sourced from the enterprise
+  SBA ETran complex types library published on Anypoint Exchange.
+
+uses:
+  ETran: exchange_modules/d0bdc583-272a-429e-ae0f-e08b36c7581f/sba_etran_complex_types/1.0.2/sba_etran_complex_types.raml
+
+types:
+
+  # ─── Error envelope ────────────────────────────────────────────────────────
+  ErrorResponse:
+    type: object
+    description: Standard error envelope returned on all 4xx / 5xx responses.
+    properties:
+      errorCode:
+        type: string
+        description: Machine-readable error code.
+        example: "LOAN_NOT_FOUND"
+      errorMessage:
+        type: string
+        description: Human-readable description of the error.
+        example: "No loan found for the supplied identifier, or access is denied."
+      timestamp:
+        type: datetime
+        description: UTC timestamp when the error occurred (ISO-8601).
+        example: "2026-06-28T10:30:00Z"
+
+  # ─── Lender summary (projected from LoanGntyTbl JOIN LenderTbl) ────────────
+  LenderSummary:
+    type: object
+    description: Abbreviated lender identity projected onto the loan response.
+    properties:
+      lenderName:
+        type: string
+        maxLength: 80
+        description: Full lender name.
+        example: "FIRST NATIONAL BANK OF SPRINGFIELD"
+      lenderTypeCode:
+        type: string
+        maxLength: 4
+        description: Lender type code (e.g. SBA lender classification).
+        example: "BANK"
+      lenderStreet1?:
+        type: string
+        maxLength: 80
+      lenderStreet2?:
+        type: string
+        maxLength: 80
+      lenderCity?:
+        type: string
+        maxLength: 40
+      lenderState?:
+        type: string
+        maxLength: 2
+      lenderZip?:
+        type: string
+        maxLength: 5
+
+  # ─── Top-level loan record (core fields + lender) ──────────────────────────
+  LoanRecord:
+    type: ETran.Loan
+    description: |
+      Full loan record extending the enterprise ETran.Loan type with lender
+      summary data joined from LenderTbl in the legacy query.
+    properties:
+      lender?: LenderSummary
+
+  # ─── Disbursement payment (nested within a Disbursement) ───────────────────
+  DisbPaymentRecord:
+    type: ETran.DisbPayment
+    description: Individual disbursement payment row (from DisbPaymentTbl).
+
+  # ─── Disbursement with embedded payments ───────────────────────────────────
+  DisbursementRecord:
+    type: ETran.Disbursement
+    description: |
+      Disbursement row from DisbursementTbl with the associated payment records
+      from DisbPaymentTbl embedded as a child array.
+    properties:
+      disbPayments?:
+        type: DisbPaymentRecord[]
+        description: One or more payment records associated with this disbursement.
+
+  # ─── Optional liquid credit scores (returned when inclLqd=true in legacy) ──
+  LiquidCredit:
+    type: object
+    description: Credit score data from LiquidCreditTbl (optional, lender-requested).
+    properties:
+      liquidCreditScore?:
+        type: number
+      creditScore?:
+        type: number
+      creditScoreSourcCd?:
+        type: integer
+      extrnlCreditScorNmb?:
+        type: integer
+      extrnlCreditScorDt?:
+        type: datetime
+
+  # ─── Borrower with embedded liquid credit ──────────────────────────────────
+  BorrowerRecord:
+    type: ETran.Borrower
+    description: Borrower record with optional liquid credit data.
+    properties:
+      liquidCredit?: LiquidCredit
+
+  # ─── ODA disaster contribution (optional) ──────────────────────────────────
+  BorrowerContribRecord:
+    type: ETran.BorrowerContrib
+    description: ODA disaster loan borrower contribution data (from ODALoanTbl on catweb_oda).
+
+  # ─── Servicing extract payload ─────────────────────────────────────────────
+  ServicingExtract:
+    type: object
+    description: |
+      Full loan servicing snapshot. Contains the loan record and all related
+      sub-entities extracted from the CAFS catweb database.
+      Replaces the legacy SBA_ETran XML envelope with a clean JSON structure.
+    properties:
+      loan:
+        type: LoanRecord
+        description: Core loan and lender data.
+      borrowers:
+        type: BorrowerRecord[]
+        description: One or more borrowers associated with this loan application.
+      principals:
+        type: ETran.Principal[]
+        description: Business principals / owners.
+      guarantors:
+        type: ETran.Guarantor[]
+        description: Personal and business guarantors.
+      collateral:
+        type: ETran.Collateral[]
+        description: Collateral pledged against the loan.
+      disbursements:
+        type: DisbursementRecord[]
+        description: Disbursement schedule with embedded payment records.
+      interest:
+        type: ETran.Interest
+        description: Interest rate structure (fixed or variable).
+      useOfProceeds:
+        type: ETran.UseOfProceeds[]
+        description: How the loan proceeds are to be used (EQ, WC, etc.).
+      borrowerContrib?:
+        type: BorrowerContribRecord
+        description: ODA disaster loan borrower contribution (present only for ODA loans).
+
+  # ─── Top-level response wrapper ────────────────────────────────────────────
+  LoanServicingResponse:
+    type: object
+    description: Root response object returned by GET /v1/cafs/loan-servicing/loans.
+    properties:
+      data:
+        type: ServicingExtract
+        description: The loan servicing extract payload.
+      meta:
+        type: object
+        description: Response metadata.
+        properties:
+          requestId:
+            type: string
+            description: Unique ID for this request, useful for support and tracing.
+            example: "req-7f4a9b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c"
+          timestamp:
+            type: datetime
+            description: UTC timestamp when this response was generated.
+            example: "2026-06-28T10:30:00Z"
+          apiVersion:
+            type: string
+            description: API version that served this response.
+            example: "v1"

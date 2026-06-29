@@ -1,0 +1,718 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+    <munit:config name="sba-loan-servicing-sys-api-test-suite"
+                  doc:name="MUnit Config"
+                  doc:id="test-suite-config-001" />
+
+    <!-- ================================================================
+         Test 1: Happy path — by loanApplicationNumber
+    ================================================================ -->
+    <munit:test name="test-happy-path-by-application-number"
+                doc:name="TC01 — Happy path by loanApplicationNumber returns 200"
+                doc:id="tc01">
+        <munit:behavior>
+            <!-- Mock Q1 -->
+            <munit-tools:mock-when doc:name="Mock Q1 — Resolve LoanNmb"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q1 — Resolve LoanNmb from LoanAppNmb" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{ LoanNmb: "1234567890", LoanAppNmb: 9876543210 }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q2 -->
+            <munit-tools:mock-when doc:name="Mock Q2 — Main loan + lender"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q2 — Main loan + lender (LoanGntyTbl JOIN LenderTbl)" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{
+                        LoanNmb: "1234567890", LoanAppNmb: 9876543210,
+                        LoanAppStatCd: "A", LoanAppStatDt: "2023-01-15",
+                        LoanNm: "Test Business LLC", LoanTypCd: "7A",
+                        ProcessingMethodCd: "SA", RequestedAmt: 500000,
+                        ApprovedAmt: 450000, SBAGntyPct: 75,
+                        LoanTermMnths: 120, PymtFrequency: "M",
+                        PymtAmt: 4500, NextInstlmntDueDt: "2024-02-01",
+                        MaturityDt: "2033-01-15", NoteDt: "2023-01-15",
+                        SBAServicingOffice: 501, FundDt: "2023-02-01",
+                        FirstDisbDt: "2023-02-01", UndisbAmt: 0,
+                        OutstandingBalAmt: 440000, IntrstRateTypCd: "V",
+                        BaseRateCd: "P", SpreadPct: 2.75,
+                        LoanApplicAppvDt: "2022-12-01", LoanEntryDt: "2022-11-15",
+                        LenderID: "L001", LenderLoanNmb: "LNR-001",
+                        LenderApplicNmb: "APP-001", NAICSCd: 541511,
+                        NAICSYear: 2023, RuralUrbanInd: "U",
+                        RevolvingInd: "N", SoldSecMarketInd: "N",
+                        CancelReasonCd: "", CancelDt: null, ReinstatedDt: null,
+                        LenderNm: "First National Bank", LenderTypeCD: "B",
+                        LenderStreet1: "100 Main St", LenderStreet2: "",
+                        LenderCity: "Washington", LenderState: "DC", LenderZip: "20001"
+                    }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q3 Borrowers -->
+            <munit-tools:mock-when doc:name="Mock Q3 — Borrowers"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q3 — Borrowers" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{
+                        LoanAppNmb: 9876543210, TaxId: "123456789",
+                        BusinessPersonInd: "B", BusinessName: "Test Business LLC",
+                        FirstName: null, LastName: null, MiddleInitial: "",
+                        NameSuffix: "", PhysStrtName1: "200 Business Ave",
+                        PhysStrtName2: "", PhysCityName: "Arlington",
+                        PhysStCd: "VA", PhysZipCd: "22201",
+                        MailStrtName1: "200 Business Ave", MailCityName: "Arlington",
+                        MailStCd: "VA", MailZipCd: "22201",
+                        PrimaryPhone: "7031234567", PrimaryEmail: "contact@testbiz.com",
+                        NAICSCd: 541511, LegalOrgnztnCd: "LLC",
+                        BnkrptcyInd: "N", ConvictdInd: "N", PrevGovFinInd: "N",
+                        VetCd: "", GndrCd: "", EthnicCd: "",
+                        EmployeeSize: 25, RevenueAmt: 2500000,
+                        USCitznInd: "Y", BirthDt: null, AlienRgstrtnNmb: ""
+                    }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q4 Principals -->
+            <munit-tools:mock-when doc:name="Mock Q4 — Principals"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q4 — Principals" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{
+                        LoanAppNmb: 9876543210, TaxId: "987654321",
+                        BusinessPersonInd: "P", FirstName: "John",
+                        LastName: "Doe", MiddleInitial: "A",
+                        OwnershipPct: 100, PhysStrtName1: "300 Owner St",
+                        PhysCityName: "Arlington", PhysStCd: "VA", PhysZipCd: "22201",
+                        BirthDt: "1975-06-15", USCitznInd: "Y",
+                        VetCd: "", ConvictdInd: "N", FedEmplyAffiltInd: "N",
+                        GndrCd: "M", EthnicCd: "5"
+                    }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q5 Guarantors -->
+            <munit-tools:mock-when doc:name="Mock Q5 — Guarantors"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q5 — Guarantors" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q6 Collateral -->
+            <munit-tools:mock-when doc:name="Mock Q6 — Collateral"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q6 — Collateral" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{
+                        LoanAppNmb: 9876543210, CollateralSequenceNmb: 1,
+                        TypCd: 3, SubtypCd: 1, DescriptionTxt: "Commercial property",
+                        MrktValuAmt: 600000, MrktValuDt: "2022-10-01",
+                        MrktValuSourcCd: 1, LienPosition: "1",
+                        SecurityAmt: 450000, StrtName1: "400 Collateral Rd",
+                        CityName: "Arlington", StCd: "VA", ZipCd: "22201",
+                        StatusCd: 1, InsFloodInd: "N",
+                        InsRealEstHazInd: "Y", InsPerPropHazInd: "N"
+                    }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q7 Disbursements -->
+            <munit-tools:mock-when doc:name="Mock Q7 — Disbursements + Payments"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q7 — Disbursements + Payments" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{
+                        LoanAppNmb: 9876543210, DisbSeqNmb: 1,
+                        DisbAmt: 450000, DisbDt: "2023-02-01",
+                        DisbClosingCode: "F", UndisbAmt: 0,
+                        PaymentAmt: 450000, PaymentDt: "2023-02-05",
+                        PaymentType: "C", PayeeName: "Test Business LLC",
+                        ACHBankName: "First National Bank"
+                    }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q8 Interest -->
+            <munit-tools:mock-when doc:name="Mock Q8 — Interest"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q8 — Interest" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{
+                        LoanAppNmb: 9876543210, IntrstRateTypCd: "V",
+                        BaseRateCd: "P", SpreadPct: 2.75,
+                        FixedRatePct: null, CeilingPct: null, FloorPct: null,
+                        CalendarBasisCode: "365", IntrstAccrualMethodCd: "A"
+                    }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Mock Q9 Use of Proceeds -->
+            <munit-tools:mock-when doc:name="Mock Q9 — Use of Proceeds"
+                                   processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q9 — Use of Proceeds" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{
+                        LoanAppNmb: 9876543210, ProceedTypCd: "1",
+                        LoanProceedTypCd: "1", ProceedAmt: 450000,
+                        ProceedOthTypTxt: ""
+                    }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+
+        <munit:execution>
+            <munit:set-event doc:name="Set GET request — loanApplicationNumber">
+                <munit:attributes value='#[{
+                    queryParams: { loanApplicationNumber: "9876543210" },
+                    headers: { client_id: "test-client-id", client_secret: "test-client-secret" }
+                }]' mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert HTTP 200"
+                                        actual="#[vars.httpStatus]"
+                                        expected="#[200]" />
+            <munit-tools:assert-equals doc:name="Assert LoanNmb"
+                                        actual="#[output application/java --- payload.data.loan.LoanNmb]"
+                                        expected="#['1234567890']" />
+            <munit-tools:assert-equals doc:name="Assert RevolvingInd is boolean false"
+                                        actual="#[output application/java --- payload.data.loan.RevolvingInd]"
+                                        expected="#[false]" />
+            <munit-tools:assert-equals doc:name="Assert borrowers array has 1 element"
+                                        actual="#[output application/java --- sizeOf(payload.data.borrowers)]"
+                                        expected="#[1]" />
+            <munit-tools:assert-equals doc:name="Assert BnkrptcyInd is boolean false"
+                                        actual="#[output application/java --- payload.data.borrowers[0].BnkrptcyInd]"
+                                        expected="#[false]" />
+            <munit-tools:assert-equals doc:name="Assert InsRealEstHazInd is boolean true"
+                                        actual="#[output application/java --- payload.data.collateral[0].InsRealEstHazInd]"
+                                        expected="#[true]" />
+            <munit-tools:assert-that doc:name="Assert meta.requestId present"
+                                      expression="#[output application/java --- payload.meta.requestId]"
+                                      is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 2: Happy path — by loanNumber (skip Q1)
+    ================================================================ -->
+    <munit:test name="test-happy-path-by-loan-number"
+                doc:name="TC02 — Happy path by loanNumber returns 200"
+                doc:id="tc02">
+        <munit:behavior>
+            <munit-tools:mock-when doc:name="Mock Q2" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q2 — Main loan + lender (LoanGntyTbl JOIN LenderTbl)" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{ LoanNmb: "1234567890", LoanAppNmb: 9876543210, LoanAppStatCd: "A", LoanNm: "Test Biz", LoanTypCd: "7A", ProcessingMethodCd: "SA", RequestedAmt: 100000, ApprovedAmt: 100000, SBAGntyPct: 75, LoanTermMnths: 60, PymtFrequency: "M", PymtAmt: 2000, NextInstlmntDueDt: "2024-02-01", MaturityDt: "2029-01-01", NoteDt: "2024-01-01", SBAServicingOffice: 501, FundDt: "2024-01-15", FirstDisbDt: "2024-01-15", UndisbAmt: 0, OutstandingBalAmt: 98000, IntrstRateTypCd: "F", BaseRateCd: "", SpreadPct: 0, LoanApplicAppvDt: "2023-12-01", LoanEntryDt: "2023-11-15", LenderID: "L002", LenderLoanNmb: "", LenderApplicNmb: "", NAICSCd: 722513, NAICSYear: null, RuralUrbanInd: "R", RevolvingInd: "Y", SoldSecMarketInd: "N", CancelReasonCd: "", CancelDt: null, ReinstatedDt: null, LenderNm: "Community Bank", LenderTypeCD: "B", LenderStreet1: "1 Bank St", LenderStreet2: "", LenderCity: "Reston", LenderState: "VA", LenderZip: "20190" }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q3" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q3 — Borrowers" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q4" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q4 — Principals" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q5" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q5 — Guarantors" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q6" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q6 — Collateral" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q7" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q7 — Disbursements + Payments" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q8" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q8 — Interest" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q9" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q9 — Use of Proceeds" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:name="Set GET request — loanNumber">
+                <munit:attributes value='#[{ queryParams: { loanNumber: "1234567890" } }]'
+                                   mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert HTTP 200"
+                                        actual="#[vars.httpStatus]" expected="#[200]" />
+            <munit-tools:assert-equals doc:name="Assert RevolvingInd true (Y→boolean)"
+                                        actual="#[output application/java --- payload.data.loan.RevolvingInd]"
+                                        expected="#[true]" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 3: Both identifiers → 400 MISSING_IDENTIFIER
+    ================================================================ -->
+    <munit:test name="test-both-identifiers-400"
+                doc:name="TC03 — Both identifiers provided returns 400"
+                doc:id="tc03"
+                expectedErrorType="APP:BAD_REQUEST">
+        <munit:execution>
+            <munit:set-event doc:name="Set both query params">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "123", loanNumber: "1234567890" } }]'
+                                   mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert errorCode"
+                                        actual="#[vars.errorCode]"
+                                        expected="#['MISSING_IDENTIFIER']" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 4: Neither identifier → 400 MISSING_IDENTIFIER
+    ================================================================ -->
+    <munit:test name="test-neither-identifier-400"
+                doc:name="TC04 — Neither identifier provided returns 400"
+                doc:id="tc04"
+                expectedErrorType="APP:BAD_REQUEST">
+        <munit:execution>
+            <munit:set-event doc:name="Set empty query params">
+                <munit:attributes value='#[{ queryParams: {} }]' mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert errorCode"
+                                        actual="#[vars.errorCode]"
+                                        expected="#['MISSING_IDENTIFIER']" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 5: Invalid loanApplicationNumber format → 400
+    ================================================================ -->
+    <munit:test name="test-invalid-app-number-format-400"
+                doc:name="TC05 — Invalid loanApplicationNumber format returns 400"
+                doc:id="tc05"
+                expectedErrorType="APP:BAD_REQUEST">
+        <munit:execution>
+            <munit:set-event doc:name="Set non-numeric app number">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "ABC123" } }]'
+                                   mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert errorCode INVALID_APP_NUMBER"
+                                        actual="#[vars.errorCode]"
+                                        expected="#['INVALID_APP_NUMBER']" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 6: Invalid loanNumber format (not 10 digits) → 400
+    ================================================================ -->
+    <munit:test name="test-invalid-loan-number-format-400"
+                doc:name="TC06 — Invalid loanNumber format returns 400"
+                doc:id="tc06"
+                expectedErrorType="APP:BAD_REQUEST">
+        <munit:execution>
+            <munit:set-event doc:name="Set short loan number">
+                <munit:attributes value='#[{ queryParams: { loanNumber: "12345" } }]'
+                                   mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert errorCode INVALID_LOAN_NUMBER"
+                                        actual="#[vars.errorCode]"
+                                        expected="#['INVALID_LOAN_NUMBER']" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 7: Q1 returns 0 rows → 404 LOAN_NOT_FOUND
+    ================================================================ -->
+    <munit:test name="test-q1-no-rows-404"
+                doc:name="TC07 — Q1 returns no rows returns 404"
+                doc:id="tc07"
+                expectedErrorType="APP:NOT_FOUND">
+        <munit:behavior>
+            <munit-tools:mock-when doc:name="Mock Q1 returns empty" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q1 — Resolve LoanNmb from LoanAppNmb" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:name="Set valid app number">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "0000000001" } }]'
+                                   mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert errorCode LOAN_NOT_FOUND"
+                                        actual="#[vars.errorCode]"
+                                        expected="#['LOAN_NOT_FOUND']" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 8: Q2 returns 0 rows → 404 LOAN_NOT_FOUND
+    ================================================================ -->
+    <munit:test name="test-q2-no-rows-404"
+                doc:name="TC08 — Q2 returns no rows returns 404"
+                doc:id="tc08"
+                expectedErrorType="APP:NOT_FOUND">
+        <munit:behavior>
+            <munit-tools:mock-when doc:name="Mock Q1 returns row" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q1 — Resolve LoanNmb from LoanAppNmb" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{ LoanNmb: "9999999999", LoanAppNmb: 9876543210 }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q2 returns empty" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name"
+                                                whereValue="Q2 — Main loan + lender (LoanGntyTbl JOIN LenderTbl)" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:name="Set valid app number">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "9876543210" } }]'
+                                   mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert errorCode LOAN_NOT_FOUND"
+                                        actual="#[vars.errorCode]"
+                                        expected="#['LOAN_NOT_FOUND']" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 9: Cancelled loan — CancelReasonCd + CancelDt emitted
+    ================================================================ -->
+    <munit:test name="test-cancelled-loan-fields-present"
+                doc:name="TC09 — Cancelled loan emits CancelReasonCd and CancelDt"
+                doc:id="tc09">
+        <munit:behavior>
+            <munit-tools:mock-when doc:name="Mock Q1" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q1 — Resolve LoanNmb from LoanAppNmb" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[{ LoanNmb: "1111111111", LoanAppNmb: 1111111111 }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q2 with cancel fields" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q2 — Main loan + lender (LoanGntyTbl JOIN LenderTbl)" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{ LoanNmb: "1111111111", LoanAppNmb: 1111111111, LoanAppStatCd: "X", LoanAppStatDt: null, LoanNm: "Cancelled Biz", LoanTypCd: "7A", ProcessingMethodCd: "SA", RequestedAmt: 50000, ApprovedAmt: 50000, SBAGntyPct: 75, LoanTermMnths: 60, PymtFrequency: "M", PymtAmt: 1000, NextInstlmntDueDt: null, MaturityDt: null, NoteDt: "2020-01-01", SBAServicingOffice: 501, FundDt: null, FirstDisbDt: null, UndisbAmt: 50000, OutstandingBalAmt: 0, IntrstRateTypCd: "F", BaseRateCd: "", SpreadPct: 0, LoanApplicAppvDt: "2019-12-01", LoanEntryDt: "2019-11-01", LenderID: "L003", LenderLoanNmb: "", LenderApplicNmb: "", NAICSCd: 0, NAICSYear: null, RuralUrbanInd: "U", RevolvingInd: "N", SoldSecMarketInd: "N", CancelReasonCd: "W", CancelDt: "2020-06-01", ReinstatedDt: null, LenderNm: "Test Bank", LenderTypeCD: "B", LenderStreet1: "1 Test St", LenderStreet2: "", LenderCity: "DC", LenderState: "DC", LenderZip: "20001" }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q3" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q3 — Borrowers" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q4" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q4 — Principals" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q5" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q5 — Guarantors" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q6" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q6 — Collateral" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q7" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q7 — Disbursements + Payments" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q8" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q8 — Interest" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q9" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q9 — Use of Proceeds" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:name="Set cancelled loan app number">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "1111111111" } }]' mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert HTTP 200" actual="#[vars.httpStatus]" expected="#[200]" />
+            <munit-tools:assert-equals doc:name="Assert CancelReasonCd present"
+                                        actual="#[output application/java --- payload.data.loan.CancelReasonCd]"
+                                        expected="#['W']" />
+            <munit-tools:assert-that doc:name="Assert CancelDt present"
+                                      expression="#[output application/java --- payload.data.loan.CancelDt]"
+                                      is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 10: No disbursement payments (PaymentAmt null) → empty disbPayments array
+    ================================================================ -->
+    <munit:test name="test-null-payment-amt-empty-disbpayments"
+                doc:name="TC10 — Null PaymentAmt produces empty disbPayments array"
+                doc:id="tc10">
+        <munit:behavior>
+            <munit-tools:mock-when doc:name="Mock Q1" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q1 — Resolve LoanNmb from LoanAppNmb" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[{ LoanNmb: "2222222222", LoanAppNmb: 2222222222 }]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q2" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q2 — Main loan + lender (LoanGntyTbl JOIN LenderTbl)" /></munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java" value='#[[{ LoanNmb: "2222222222", LoanAppNmb: 2222222222, LoanAppStatCd: "A", LoanAppStatDt: null, LoanNm: "Biz", LoanTypCd: "7A", ProcessingMethodCd: "SA", RequestedAmt: 100000, ApprovedAmt: 100000, SBAGntyPct: 75, LoanTermMnths: 60, PymtFrequency: "M", PymtAmt: 2000, NextInstlmntDueDt: null, MaturityDt: null, NoteDt: "2024-01-01", SBAServicingOffice: 501, FundDt: "2024-01-15", FirstDisbDt: "2024-01-15", UndisbAmt: 0, OutstandingBalAmt: 98000, IntrstRateTypCd: "F", BaseRateCd: "", SpreadPct: 0, LoanApplicAppvDt: "2023-12-01", LoanEntryDt: "2023-11-15", LenderID: "L004", LenderLoanNmb: "", LenderApplicNmb: "", NAICSCd: 0, NAICSYear: null, RuralUrbanInd: "U", RevolvingInd: "N", SoldSecMarketInd: "N", CancelReasonCd: "", CancelDt: null, ReinstatedDt: null, LenderNm: "Bank", LenderTypeCD: "B", LenderStreet1: "1 St", LenderStreet2: "", LenderCity: "City", LenderState: "VA", LenderZip: "20000" }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q3" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q3 — Borrowers" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q4" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q4 — Principals" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q5" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q5 — Guarantors" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q6" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q6 — Collateral" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Q7 returns row with null PaymentAmt -->
+            <munit-tools:mock-when doc:name="Mock Q7 with null PaymentAmt" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q7 — Disbursements + Payments" /></munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{ LoanAppNmb: 2222222222, DisbSeqNmb: 1, DisbAmt: 100000, DisbDt: "2024-01-15", DisbClosingCode: "F", UndisbAmt: 0, PaymentAmt: null, PaymentDt: null, PaymentType: null, PayeeName: null, ACHBankName: null }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q8" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q8 — Interest" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q9" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q9 — Use of Proceeds" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:name="Set app number">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "2222222222" } }]' mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert HTTP 200" actual="#[vars.httpStatus]" expected="#[200]" />
+            <munit-tools:assert-equals doc:name="Assert disbPayments is empty array"
+                                        actual="#[output application/java --- sizeOf(payload.data.disbursements[0].disbPayments)]"
+                                        expected="#[0]" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 11: DB connectivity failure → 502
+    ================================================================ -->
+    <munit:test name="test-db-connectivity-failure-502"
+                doc:name="TC11 — DB connectivity failure returns 502"
+                doc:id="tc11"
+                expectedErrorType="DB:CONNECTIVITY">
+        <munit:behavior>
+            <munit-tools:mock-when doc:name="Mock Q1 throws DB:CONNECTIVITY" processor="db:select">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Q1 — Resolve LoanNmb from LoanAppNmb" />
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="DB:CONNECTIVITY" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:name="Set app number">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "9876543210" } }]' mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+    </munit:test>
+
+    <!-- ================================================================
+         Test 12: Boolean Y/N → correct JSON booleans
+    ================================================================ -->
+    <munit:test name="test-boolean-conversion"
+                doc:name="TC12 — Y/N string values convert to JSON booleans correctly"
+                doc:id="tc12">
+        <munit:behavior>
+            <munit-tools:mock-when doc:name="Mock Q1" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q1 — Resolve LoanNmb from LoanAppNmb" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[{ LoanNmb: "3333333333", LoanAppNmb: 3333333333 }]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q2" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q2 — Main loan + lender (LoanGntyTbl JOIN LenderTbl)" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[{ LoanNmb: "3333333333", LoanAppNmb: 3333333333, LoanAppStatCd: "A", LoanAppStatDt: null, LoanNm: "Biz", LoanTypCd: "7A", ProcessingMethodCd: "SA", RequestedAmt: 100000, ApprovedAmt: 100000, SBAGntyPct: 75, LoanTermMnths: 60, PymtFrequency: "M", PymtAmt: 2000, NextInstlmntDueDt: null, MaturityDt: null, NoteDt: "2024-01-01", SBAServicingOffice: 501, FundDt: null, FirstDisbDt: null, UndisbAmt: 0, OutstandingBalAmt: 98000, IntrstRateTypCd: "F", BaseRateCd: "", SpreadPct: 0, LoanApplicAppvDt: "2023-12-01", LoanEntryDt: "2023-11-01", LenderID: "L005", LenderLoanNmb: "", LenderApplicNmb: "", NAICSCd: 0, NAICSYear: null, RuralUrbanInd: "U", RevolvingInd: "N", SoldSecMarketInd: "Y", CancelReasonCd: "", CancelDt: null, ReinstatedDt: null, LenderNm: "Bank", LenderTypeCD: "B", LenderStreet1: "1 St", LenderStreet2: "", LenderCity: "City", LenderState: "VA", LenderZip: "20000" }]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <!-- Q3 Borrower with BnkrptcyInd=Y, ConvictdInd=N -->
+            <munit-tools:mock-when doc:name="Mock Q3 — BnkrptcyInd Y" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q3 — Borrowers" /></munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/java"
+                                         value='#[[{ LoanAppNmb: 3333333333, TaxId: "111222333", BusinessPersonInd: "P", BusinessName: null, FirstName: "Jane", LastName: "Smith", MiddleInitial: "", NameSuffix: "", PhysStrtName1: "1 St", PhysStrtName2: "", PhysCityName: "City", PhysStCd: "VA", PhysZipCd: "20000", MailStrtName1: "1 St", MailCityName: "City", MailStCd: "VA", MailZipCd: "20000", PrimaryPhone: "5551234567", PrimaryEmail: "jane@test.com", NAICSCd: 0, LegalOrgnztnCd: "", BnkrptcyInd: "Y", ConvictdInd: "N", PrevGovFinInd: "N", VetCd: "", GndrCd: "F", EthnicCd: "5", EmployeeSize: null, RevenueAmt: null, USCitznInd: "Y", BirthDt: "1980-03-22", AlienRgstrtnNmb: "" }]]' />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q4" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q4 — Principals" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q5" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q5 — Guarantors" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q6" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q6 — Collateral" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q7" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q7 — Disbursements + Payments" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q8" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q8 — Interest" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock Q9" processor="db:select">
+                <munit-tools:with-attributes><munit-tools:with-attribute attributeName="doc:name" whereValue="Q9 — Use of Proceeds" /></munit-tools:with-attributes>
+                <munit-tools:then-return><munit-tools:payload mediaType="application/java" value='#[[]]' /></munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:name="Set app number">
+                <munit:attributes value='#[{ queryParams: { loanApplicationNumber: "3333333333" } }]' mediaType="application/java" />
+            </munit:set-event>
+            <flow-ref name="get-loans-flow" doc:name="Invoke get-loans-flow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-equals doc:name="Assert HTTP 200" actual="#[vars.httpStatus]" expected="#[200]" />
+            <munit-tools:assert-equals doc:name="Assert BnkrptcyInd is true"
+                                        actual="#[output application/java --- payload.data.borrowers[0].BnkrptcyInd]"
+                                        expected="#[true]" />
+            <munit-tools:assert-equals doc:name="Assert ConvictdInd is false"
+                                        actual="#[output application/java --- payload.data.borrowers[0].ConvictdInd]"
+                                        expected="#[false]" />
+            <munit-tools:assert-equals doc:name="Assert SoldSecMarketInd is true"
+                                        actual="#[output application/java --- payload.data.loan.SoldSecMarketInd]"
+                                        expected="#[true]" />
+        </munit:validation>
+    </munit:test>
+
+</mule>

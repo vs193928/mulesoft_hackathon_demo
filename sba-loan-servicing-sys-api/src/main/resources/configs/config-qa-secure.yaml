@@ -1,0 +1,12 @@
+# ============================================================
+# sba-loan-servicing-sys-api — qa SECURE properties
+# ============================================================
+
+db:
+  catweb:
+    user: "![enc_qa_catweb_user]"
+    password: "![enc_qa_catweb_pass]"
+
+anypoint:
+  platform:
+    client_secret: "![enc_qa_platform_secret]"

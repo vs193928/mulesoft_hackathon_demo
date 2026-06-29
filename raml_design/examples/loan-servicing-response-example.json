@@ -1,0 +1,175 @@
+{
+  "data": {
+    "loan": {
+      "LoanNmb": "1234567890",
+      "LoanAppNmb": "9876543210",
+      "LoanAppStatCd": "1.0",
+      "LoanAppStatDt": "2021-09-15",
+      "LoanNm": "ACME BAKERY LLC",
+      "LoanTypCd": "7AG",
+      "ProcessingMethodCd": "7AG",
+      "RequestedAmt": 150000.00,
+      "ApprovedAmt": 150000.00,
+      "SBAGntyPct": 75.000,
+      "LoanTermMnths": 120,
+      "PymtFrequency": "M",
+      "PymtAmt": 1583.44,
+      "NextInstlmntDueDt": "2026-07-01",
+      "MaturityDt": "2031-10-01",
+      "NoteDt": "2021-10-01",
+      "SBAServicingOffice": 740,
+      "LoanReason": 1,
+      "NonStandardTextSeq": 0,
+      "FundDt": "2021-10-01",
+      "FirstDisbDt": "2021-10-08",
+      "UndisbAmt": 0.00,
+      "OutstandingBalAmt": 108600.00,
+      "IntrstRateTypCd": "V",
+      "BaseRateCd": "P",
+      "SpreadPct": 2.750,
+      "NAICSCd": 311811,
+      "NAICSYear": 2022,
+      "LenderLoanNmb": "LDR-2021-00421",
+      "LenderApplicNmb": "APP-2021-00421",
+      "RuralUrbanInd": "U",
+      "RevolvingInd": false,
+      "SoldSecMarketInd": false,
+      "lender": {
+        "lenderName": "FIRST NATIONAL BANK OF SPRINGFIELD",
+        "lenderTypeCode": "BANK",
+        "lenderStreet1": "100 Main Street",
+        "lenderCity": "Springfield",
+        "lenderState": "IL",
+        "lenderZip": "62701"
+      }
+    },
+    "borrowers": [
+      {
+        "BusinessPersonInd": "B",
+        "TaxId": "123456789",
+        "BusinessName": "ACME BAKERY LLC",
+        "PhysStrtName1": "742 Evergreen Terrace",
+        "PhysCityName": "Springfield",
+        "PhysStCd": "IL",
+        "PhysZipCd": "62701",
+        "PrimaryPhone": "2175550101",
+        "PrimaryEmail": "owner@acmebakery.com",
+        "LegalOrgnztnCd": 5,
+        "NAICSCd": 311811,
+        "EmployeeSize": 12,
+        "RevenueAmt": 840000.00,
+        "BnkrptcyInd": false,
+        "ConvictdInd": false,
+        "PrevGovFinInd": false,
+        "VetCd": 0,
+        "GndrCd": "M",
+        "EthnicCd": "NH",
+        "USCitznInd": "US"
+      }
+    ],
+    "principals": [
+      {
+        "BusinessPersonInd": "P",
+        "TaxId": "987654321",
+        "FirstName": "HOMER",
+        "LastName": "SIMPSON",
+        "MiddleInitial": "J",
+        "OwnershipPct": 100.000,
+        "PhysStrtName1": "742 Evergreen Terrace",
+        "PhysCityName": "Springfield",
+        "PhysStCd": "IL",
+        "PhysZipCd": "62701",
+        "BirthDt": "1956-05-12",
+        "USCitznInd": "US",
+        "VetCd": 0,
+        "ConvictdInd": false,
+        "FedEmplyAffiltInd": false,
+        "GndrCd": "M",
+        "EthnicCd": "NH"
+      }
+    ],
+    "guarantors": [
+      {
+        "BusinessPersonInd": "P",
+        "TaxId": "987654321",
+        "FirstName": "HOMER",
+        "LastName": "SIMPSON",
+        "GuarTypeCD": "F",
+        "GuarAmt": 150000.00,
+        "PhysStrtName1": "742 Evergreen Terrace",
+        "PhysCityName": "Springfield",
+        "PhysStCd": "IL",
+        "PhysZipCd": "62701"
+      }
+    ],
+    "collateral": [
+      {
+        "CollateralSequenceNmb": 1,
+        "TypCd": 3,
+        "SubtypCd": 310,
+        "DescriptionTxt": "Commercial bakery equipment and fixtures",
+        "MrktValuAmt": 85000.00,
+        "MrktValuDt": "2021-09-01",
+        "MrktValuSourcCd": 2,
+        "LienPosition": 1,
+        "SecurityAmt": 85000.00,
+        "StrtName1": "742 Evergreen Terrace",
+        "CityName": "Springfield",
+        "StCd": "IL",
+        "ZipCd": "62701",
+        "StatusCd": 1,
+        "InsFloodInd": false,
+        "InsRealEstHazInd": false,
+        "InsPerPropHazInd": true
+      }
+    ],
+    "disbursements": [
+      {
+        "DisbSeqNmb": 1,
+        "DisbAmt": 150000.00,
+        "DisbDt": "2021-10-08",
+        "DisbClosingCode": "1",
+        "UndisbAmt": 0.00,
+        "disbPayments": [
+          {
+            "DisbSeqNmb": 1,
+            "PaymentAmt": 150000.00,
+            "PaymentDt": "2021-10-08",
+            "PaymentType": "A",
+            "PayeeName": "ACME BAKERY LLC",
+            "PayeeStrtName1": "742 Evergreen Terrace",
+            "PayeeCityName": "Springfield",
+            "ACHBankName": "FIRST NATIONAL BANK OF SPRINGFIELD"
+          }
+        ]
+      }
+    ],
+    "interest": {
+      "Phase": 1,
+      "IntrstRateTypCd": "V",
+      "BaseRateCd": "P",
+      "SpreadPct": 2.750,
+      "FixedRatePct": 0.000,
+      "CeilingPct": 0.000,
+      "FloorPct": 0.000,
+      "CalendarBasisCode": "A"
+    },
+    "useOfProceeds": [
+      {
+        "ProceedTypCd": "1",
+        "LoanProceedTypCd": "EQ",
+        "ProceedAmt": 90000.00
+      },
+      {
+        "ProceedTypCd": "2",
+        "LoanProceedTypCd": "WC",
+        "ProceedAmt": 60000.00
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req-7f4a9b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c",
+    "timestamp": "2026-06-28T10:30:00Z",
+    "apiVersion": "v1"
+  }
+}

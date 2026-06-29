@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
+
+    <!-- Plain properties (non-sensitive, env-specific) -->
+    <configuration-properties doc:name="Configuration Properties"
+                               file="configs/config-${env}.yaml" />
+
+    <!-- Secure properties (credentials) -->
+    <secure-properties:config name="Secure_Properties_Config"
+                               doc:name="Secure Properties Config"
+                               doc:id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                               file="configs/config-${env}-secure.yaml"
+                               key="${secure.key}" />
+
+    <!-- HTTP Listener -->
+    <http:listener-config name="HTTP_Listener_Config" doc:name="HTTP Listener Config">
+        <http:listener-connection host="0.0.0.0" port="${http.port}" />
+    </http:listener-config>
+
+    <!-- catweb SQL Server DB Config -->
+    <db:config name="catweb_Config" doc:name="catweb SQL Server Config">
+        <db:generic-connection url="${db.catweb.url}"
+                               driverClassName="${db.catweb.driver}"
+                               user="${secure::db.catweb.user}"
+                               password="${secure::db.catweb.password}" />
+    </db:config>
+
+    <!-- Global Error Handler -->
+    <error-handler name="global-error-handler" doc:name="Global Error Handler">
+
+        <!-- 400 — Input Validation -->
+        <on-error-propagate type="VALIDATION" enableNotifications="true" logException="false">
+            <ee:transform doc:name="Build 400 Validation Response">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  errorCode:    vars.errorCode default "VALIDATION_ERROR",
+  errorMessage: error.description default "Invalid request.",
+  timestamp:    now() as String {format: "yyyy-MM-dd'T'HH:mm:ss'Z'"}
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+
+        <!-- 404 — Not Found (raised manually via raise-error) -->
+        <on-error-propagate type="APP:NOT_FOUND" enableNotifications="true" logException="false">
+            <ee:transform doc:name="Build 404 Not Found Response">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  errorCode:    vars.errorCode default "LOAN_NOT_FOUND",
+  errorMessage: error.description default "No loan found for the supplied identifier.",
+  timestamp:    now() as String {format: "yyyy-MM-dd'T'HH:mm:ss'Z'"}
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+
+        <!-- 400 — Bad Request (raised manually for input errors) -->
+        <on-error-propagate type="APP:BAD_REQUEST" enableNotifications="true" logException="false">
+            <ee:transform doc:name="Build 400 Bad Request Response">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  errorCode:    vars.errorCode default "BAD_REQUEST",
+  errorMessage: error.description default "Bad request.",
+  timestamp:    now() as String {format: "yyyy-MM-dd'T'HH:mm:ss'Z'"}
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+
+        <!-- 502 — DB Connectivity -->
+        <on-error-propagate type="DB:CONNECTIVITY" enableNotifications="true" logException="true">
+            <ee:transform doc:name="Build 502 DB Connectivity Response">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  errorCode:    "BAD_GATEWAY",
+  errorMessage: "Unable to reach the data source. Please try again later.",
+  timestamp:    now() as String {format: "yyyy-MM-dd'T'HH:mm:ss'Z'"}
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">502</ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+
+        <!-- 502 — DB Query Timeout -->
+        <on-error-propagate type="DB:QUERY_EXECUTION" enableNotifications="true" logException="true">
+            <ee:transform doc:name="Build 502 DB Query Error Response">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  errorCode:    "BAD_GATEWAY",
+  errorMessage: "Data source query failed. Please try again later.",
+  timestamp:    now() as String {format: "yyyy-MM-dd'T'HH:mm:ss'Z'"}
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">502</ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+
+        <!-- 500 — Catch-All -->
+        <on-error-propagate type="ANY" enableNotifications="true" logException="true">
+            <ee:transform doc:name="Build 500 Internal Error Response">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  errorCode:    "INTERNAL_ERROR",
+  errorMessage: "An unexpected error occurred. Please contact support.",
+  timestamp:    now() as String {format: "yyyy-MM-dd'T'HH:mm:ss'Z'"}
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">500</ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+
+    </error-handler>
+
+</mule>

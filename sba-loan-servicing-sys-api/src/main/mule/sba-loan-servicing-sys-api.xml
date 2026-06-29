@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+    <!-- ================================================================
+         GET /v1/cafs/loan-servicing/loans
+         Modernises legacy ColdFusion ExtractServicing (act_ExtractServicing.cfm)
+         Retrieves full loan servicing snapshot from catweb SQL Server via
+         1 identity-resolve query + 8 parallel data queries.
+    ================================================================ -->
+    <flow name="get-loans-flow" doc:name="GET /loans — Loan Servicing"
+          doc:id="f1a2b3c4-d5e6-7890-abcd-111111111111">
+
+        <http:listener config-ref="HTTP_Listener_Config"
+                       path="${api.basePath}/loans"
+                       allowedMethods="GET"
+                       doc:name="GET /v1/cafs/loan-servicing/loans">
+            <http:response statusCode="#[vars.httpStatus default 200]" />
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+            </http:error-response>
+        </http:listener>
+
+        <!-- Step 1: Extract and normalise query params -->
+        <set-variable variableName="loanApplicationNumber"
+                      value="#[attributes.queryParams.loanApplicationNumber default '']"
+                      doc:name="Set loanApplicationNumber" />
+        <set-variable variableName="loanNumber"
+                      value="#[attributes.queryParams.loanNumber default '']"
+                      doc:name="Set loanNumber" />
+
+        <logger level="INFO" doc:name="Log inbound request"
+                message="#['GET /loans loanApplicationNumber=' ++ vars.loanApplicationNumber ++ ' loanNumber=' ++ vars.loanNumber]" />
+
+        <!-- Step 2: Input validation — both or neither → 400 -->
+        <choice doc:name="Validate — exactly one identifier">
+            <when expression="#[isEmpty(vars.loanApplicationNumber) and isEmpty(vars.loanNumber)]">
+                <set-variable variableName="errorCode" value="MISSING_IDENTIFIER" doc:name="Set errorCode" />
+                <raise-error type="APP:BAD_REQUEST"
+                             description="Must provide loanApplicationNumber or loanNumber — not both and not neither."
+                             doc:name="Raise 400 — neither provided" />
+            </when>
+            <when expression="#[!isEmpty(vars.loanApplicationNumber) and !isEmpty(vars.loanNumber)]">
+                <set-variable variableName="errorCode" value="MISSING_IDENTIFIER" doc:name="Set errorCode" />
+                <raise-error type="APP:BAD_REQUEST"
+                             description="Must provide loanApplicationNumber or loanNumber — not both and not neither."
+                             doc:name="Raise 400 — both provided" />
+            </when>
+            <otherwise>
+                <logger level="DEBUG" doc:name="Log — single identifier present" message="#['Single identifier provided — proceeding to format validation']" />
+            </otherwise>
+        </choice>
+
+        <!-- Step 2b: Format validation -->
+        <choice doc:name="Validate identifier format">
+            <when expression="#[!isEmpty(vars.loanApplicationNumber)]">
+                <choice doc:name="Validate loanApplicationNumber pattern">
+                    <when expression="#[!(vars.loanApplicationNumber matches /^\d{1,10}$/)]">
+                        <set-variable variableName="errorCode" value="INVALID_APP_NUMBER" doc:name="Set errorCode" />
+                        <raise-error type="APP:BAD_REQUEST"
+                                     description="loanApplicationNumber must be numeric, up to 10 digits."
+                                     doc:name="Raise 400 — invalid app number format" />
+                    </when>
+                    <otherwise>
+                        <logger level="DEBUG" doc:name="loanApplicationNumber format valid" message="#['loanApplicationNumber format valid']" />
+                    </otherwise>
+                </choice>
+            </when>
+            <otherwise>
+                <choice doc:name="Validate loanNumber pattern">
+                    <when expression="#[!(vars.loanNumber matches /^\d{10}$/)]">
+                        <set-variable variableName="errorCode" value="INVALID_LOAN_NUMBER" doc:name="Set errorCode" />
+                        <raise-error type="APP:BAD_REQUEST"
+                                     description="loanNumber must be exactly 10 numeric digits."
+                                     doc:name="Raise 400 — invalid loan number format" />
+                    </when>
+                    <otherwise>
+                        <logger level="DEBUG" doc:name="loanNumber format valid" message="#['loanNumber format valid']" />
+                    </otherwise>
+                </choice>
+            </otherwise>
+        </choice>
+
+        <!-- Step 3: Q1 — Resolve identifier to LoanNmb (only if loanApplicationNumber supplied) -->
+        <choice doc:name="Q1 — Resolve by ApplicationNumber or pass-through LoanNumber">
+            <when expression="#[!isEmpty(vars.loanApplicationNumber)]">
+                <db:select config-ref="catweb_Config"
+                           doc:name="Q1 — Resolve LoanNmb from LoanAppNmb">
+                    <db:sql><![CDATA[
+SELECT LoanNmb, LoanAppNmb
+FROM   dbo.LoanGntyTbl
+WHERE  LoanAppNmb = :loanAppNmb
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{
+                        loanAppNmb: vars.loanApplicationNumber as Number
+                    }]]]></db:input-parameters>
+
+                </db:select>
+                <choice doc:name="Q1 — check loan found">
+                    <when expression="#[isEmpty(payload)]">
+                        <set-variable variableName="errorCode" value="LOAN_NOT_FOUND" doc:name="Set errorCode" />
+                        <raise-error type="APP:NOT_FOUND"
+                                     description="No loan found for the supplied identifier, or access is denied."
+                                     doc:name="Raise 404 — Q1 no rows" />
+                    </when>
+                    <otherwise>
+                        <set-variable variableName="resolvedLoanNmb"
+                                      value="#[payload[0].LoanNmb]"
+                                      doc:name="Store resolvedLoanNmb from Q1" />
+                        <set-variable variableName="resolvedLoanAppNmb"
+                                      value="#[payload[0].LoanAppNmb]"
+                                      doc:name="Store resolvedLoanAppNmb from Q1" />
+                    </otherwise>
+                </choice>
+            </when>
+            <otherwise>
+                <!-- loanNumber path — LoanNmb known, LoanAppNmb resolved by Q2 -->
+                <set-variable variableName="resolvedLoanNmb"
+                              value="#[vars.loanNumber]"
+                              doc:name="Store resolvedLoanNmb from input" />
+                <set-variable variableName="resolvedLoanAppNmb"
+                              value="#[null]"
+                              doc:name="resolvedLoanAppNmb — will be set from Q2" />
+            </otherwise>
+        </choice>
+
+        <!-- Step 4: Q2 — Main loan + lender query -->
+        <db:select config-ref="catweb_Config"
+                   doc:name="Q2 — Main loan + lender (LoanGntyTbl JOIN LenderTbl)">
+            <db:sql><![CDATA[
+SELECT l.LoanNmb, l.LoanAppNmb, l.LoanAppStatCd, l.LoanAppStatDt,
+       l.LoanNm, l.LoanTypCd, l.ProcessingMethodCd, l.RequestedAmt,
+       l.ApprovedAmt, l.SBAGntyPct, l.LoanTermMnths, l.PymtFrequency,
+       l.PymtAmt, l.NextInstlmntDueDt, l.MaturityDt, l.NoteDt,
+       l.SBAServicingOffice, l.FundDt, l.FirstDisbDt, l.UndisbAmt,
+       l.OutstandingBalAmt, l.IntrstRateTypCd, l.BaseRateCd,
+       l.SpreadPct, l.LoanApplicAppvDt, l.LoanEntryDt, l.LenderID,
+       l.LenderLoanNmb, l.LenderApplicNmb, l.NAICSCd, l.NAICSYear,
+       l.RuralUrbanInd, l.RevolvingInd, l.SoldSecMarketInd,
+       l.CancelReasonCd, l.CancelDt, l.ReinstatedDt,
+       lnd.LenderNm, lnd.LenderTypeCD,
+       lnd.PhysStrtName1 AS LenderStreet1, lnd.PhysStrtName2 AS LenderStreet2,
+       lnd.PhysCityName  AS LenderCity,    lnd.PhysStCd AS LenderState,
+       lnd.PhysZipCd     AS LenderZip
+FROM   dbo.LoanGntyTbl l
+JOIN   dbo.LenderTbl    lnd ON lnd.LenderID = l.LenderID
+WHERE  l.LoanNmb = :loanNmb
+            ]]></db:sql>
+            <db:input-parameters><![CDATA[#[{
+                loanNmb: vars.resolvedLoanNmb
+            }]]]></db:input-parameters>
+
+        </db:select>
+
+        <choice doc:name="Q2 — check loan + lender found">
+            <when expression="#[isEmpty(payload)]">
+                <set-variable variableName="errorCode" value="LOAN_NOT_FOUND" doc:name="Set errorCode" />
+                <raise-error type="APP:NOT_FOUND"
+                             description="No loan found for the supplied identifier, or access is denied."
+                             doc:name="Raise 404 — Q2 no rows" />
+            </when>
+            <otherwise>
+                <set-variable variableName="loanResult"
+                              value="#[payload[0]]"
+                              doc:name="Store loanResult from Q2" />
+                <!-- Set resolvedLoanAppNmb from Q2 result when loanNumber path was used -->
+                <set-variable variableName="resolvedLoanAppNmb"
+                              value="#[vars.resolvedLoanAppNmb default payload[0].LoanAppNmb]"
+                              doc:name="Set resolvedLoanAppNmb from Q2 if not set by Q1" />
+            </otherwise>
+        </choice>
+
+        <!-- Step 5: Scatter-Gather — Q3 through Q9 in parallel -->
+        <scatter-gather doc:name="Q3–Q9 parallel data queries">
+
+            <!-- Q3 — Borrowers -->
+            <route doc:name="Q3 — BorrowerTbl">
+                <db:select config-ref="catweb_Config" doc:name="Q3 — Borrowers">
+                    <db:sql><![CDATA[
+SELECT b.LoanAppNmb, b.TaxId, b.BusinessPersonInd, b.BusinessName,
+       b.FirstName, b.LastName, b.MiddleInitial, b.NameSuffix,
+       b.PhysStrtName1, b.PhysStrtName2, b.PhysCityName, b.PhysStCd, b.PhysZipCd,
+       b.MailStrtName1, b.MailCityName, b.MailStCd, b.MailZipCd,
+       b.PrimaryPhone, b.PrimaryEmail, b.NAICSCd, b.LegalOrgnztnCd,
+       b.BnkrptcyInd, b.ConvictdInd, b.PrevGovFinInd, b.VetCd,
+       b.GndrCd, b.EthnicCd, b.EmployeeSize, b.RevenueAmt,
+       b.USCitznInd, b.BirthDt, b.AlienRgstrtnNmb
+FROM   dbo.BorrowerTbl b
+WHERE  b.LoanAppNmb = :loanAppNmb
+ORDER BY b.LoanAppNmb
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{ loanAppNmb: vars.resolvedLoanAppNmb as Number }]]]></db:input-parameters>
+
+                </db:select>
+                <set-variable variableName="borrowers" value="#[payload]" doc:name="Store borrowers" />
+            </route>
+
+            <!-- Q4 — Principals -->
+            <route doc:name="Q4 — PrincipalTbl">
+                <db:select config-ref="catweb_Config" doc:name="Q4 — Principals">
+                    <db:sql><![CDATA[
+SELECT p.LoanAppNmb, p.TaxId, p.BusinessPersonInd,
+       p.FirstName, p.LastName, p.MiddleInitial, p.OwnershipPct,
+       p.PhysStrtName1, p.PhysCityName, p.PhysStCd, p.PhysZipCd,
+       p.BirthDt, p.USCitznInd, p.VetCd, p.ConvictdInd,
+       p.FedEmplyAffiltInd, p.GndrCd, p.EthnicCd
+FROM   dbo.PrincipalTbl p
+WHERE  p.LoanAppNmb = :loanAppNmb
+ORDER BY p.LoanAppNmb, p.TaxId
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{ loanAppNmb: vars.resolvedLoanAppNmb as Number }]]]></db:input-parameters>
+
+                </db:select>
+                <set-variable variableName="principals" value="#[payload]" doc:name="Store principals" />
+            </route>
+
+            <!-- Q5 — Guarantors -->
+            <route doc:name="Q5 — GuarantorTbl">
+                <db:select config-ref="catweb_Config" doc:name="Q5 — Guarantors">
+                    <db:sql><![CDATA[
+SELECT g.LoanAppNmb, g.TaxId, g.BusinessPersonInd,
+       g.BusinessName, g.FirstName, g.LastName,
+       g.GuarTypeCD, g.GuarAmt, g.GuarPct,
+       g.PhysStrtName1, g.PhysCityName, g.PhysStCd, g.PhysZipCd
+FROM   dbo.GuarantorTbl g
+WHERE  g.LoanAppNmb = :loanAppNmb
+ORDER BY g.LoanAppNmb, g.TaxId
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{ loanAppNmb: vars.resolvedLoanAppNmb as Number }]]]></db:input-parameters>
+
+                </db:select>
+                <set-variable variableName="guarantors" value="#[payload]" doc:name="Store guarantors" />
+            </route>
+
+            <!-- Q6 — Collateral -->
+            <route doc:name="Q6 — CollateralTbl">
+                <db:select config-ref="catweb_Config" doc:name="Q6 — Collateral">
+                    <db:sql><![CDATA[
+SELECT c.LoanAppNmb, c.CollateralSequenceNmb, c.TypCd, c.SubtypCd,
+       c.DescriptionTxt, c.MrktValuAmt, c.MrktValuDt, c.MrktValuSourcCd,
+       c.LienPosition, c.SecurityAmt, c.StrtName1, c.CityName,
+       c.StCd, c.ZipCd, c.StatusCd,
+       c.InsFloodInd, c.InsRealEstHazInd, c.InsPerPropHazInd
+FROM   dbo.CollateralTbl c
+WHERE  c.LoanAppNmb = :loanAppNmb
+ORDER BY c.LoanAppNmb, c.CollateralSequenceNmb
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{ loanAppNmb: vars.resolvedLoanAppNmb as Number }]]]></db:input-parameters>
+
+                </db:select>
+                <set-variable variableName="collateral" value="#[payload]" doc:name="Store collateral" />
+            </route>
+
+            <!-- Q7 — Disbursements + Payments -->
+            <route doc:name="Q7 — DisbursementTbl LEFT JOIN DisbPaymentTbl">
+                <db:select config-ref="catweb_Config" doc:name="Q7 — Disbursements + Payments">
+                    <db:sql><![CDATA[
+SELECT d.LoanAppNmb, d.DisbSeqNmb, d.DisbAmt, d.DisbDt,
+       d.DisbClosingCode, d.UndisbAmt,
+       dp.PaymentAmt, dp.PaymentDt, dp.PaymentType,
+       dp.PayeeName, dp.ACHBankName
+FROM   dbo.DisbursementTbl d
+LEFT   JOIN dbo.DisbPaymentTbl dp ON dp.LoanAppNmb = d.LoanAppNmb
+                                 AND dp.DisbSeqNmb  = d.DisbSeqNmb
+WHERE  d.LoanAppNmb = :loanAppNmb
+ORDER BY d.LoanAppNmb, d.DisbSeqNmb, dp.PaymentDt
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{ loanAppNmb: vars.resolvedLoanAppNmb as Number }]]]></db:input-parameters>
+
+                </db:select>
+                <set-variable variableName="disbursementsRaw" value="#[payload]" doc:name="Store disbursementsRaw" />
+            </route>
+
+            <!-- Q8 — Interest -->
+            <route doc:name="Q8 — InterestTbl">
+                <db:select config-ref="catweb_Config" doc:name="Q8 — Interest">
+                    <db:sql><![CDATA[
+SELECT i.LoanAppNmb, i.IntrstRateTypCd, i.BaseRateCd,
+       i.SpreadPct, i.FixedRatePct, i.CeilingPct, i.FloorPct,
+       i.CalendarBasisCode, i.IntrstAccrualMethodCd
+FROM   dbo.InterestTbl i
+WHERE  i.LoanAppNmb = :loanAppNmb
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{ loanAppNmb: vars.resolvedLoanAppNmb as Number }]]]></db:input-parameters>
+
+                </db:select>
+                <set-variable variableName="interest" value="#[payload[0] default {}]" doc:name="Store interest" />
+            </route>
+
+            <!-- Q9 — Use of Proceeds -->
+            <route doc:name="Q9 — UseOfProceedsTbl">
+                <db:select config-ref="catweb_Config" doc:name="Q9 — Use of Proceeds">
+                    <db:sql><![CDATA[
+SELECT u.LoanAppNmb, u.ProceedTypCd, u.LoanProceedTypCd,
+       u.ProceedAmt, u.ProceedOthTypTxt
+FROM   dbo.UseOfProceedsTbl u
+WHERE  u.LoanAppNmb = :loanAppNmb
+ORDER BY u.LoanAppNmb, u.ProceedTypCd
+                    ]]></db:sql>
+                    <db:input-parameters><![CDATA[#[{ loanAppNmb: vars.resolvedLoanAppNmb as Number }]]]></db:input-parameters>
+
+                </db:select>
+                <set-variable variableName="useOfProceeds" value="#[payload]" doc:name="Store useOfProceeds" />
+            </route>
+
+        </scatter-gather>
+
+        <!-- Step 6: Build response -->
+        <ee:transform doc:name="Build LoanServicingResponse">
+            <ee:message>
+                <ee:set-payload resource="dwl/build-response.dwl" />
+            </ee:message>
+            <ee:variables>
+                <ee:set-variable variableName="httpStatus">200</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+
+        <logger level="INFO" doc:name="Log response complete"
+                message="#['GET /loans response built — LoanNmb=' ++ (vars.loanResult.LoanNmb default 'unknown')]" />
+
+        <error-handler ref="global-error-handler" doc:name="Global Error Handler" />
+    </flow>
+
+</mule>

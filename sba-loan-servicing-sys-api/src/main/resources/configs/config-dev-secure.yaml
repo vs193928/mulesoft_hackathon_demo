@@ -1,0 +1,14 @@
+# ============================================================
+# sba-loan-servicing-sys-api — dev SECURE properties
+# All values must be encrypted with the secure.key JVM arg
+# NEVER commit plaintext credentials to Git
+# ============================================================
+
+db:
+  catweb:
+    user: "![enc_dev_catweb_user]"
+    password: "![enc_dev_catweb_pass]"
+
+anypoint:
+  platform:
+    client_secret: "![enc_dev_platform_secret]"

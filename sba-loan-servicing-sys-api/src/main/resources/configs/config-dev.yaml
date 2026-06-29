@@ -1,0 +1,36 @@
+# ============================================================
+# sba-loan-servicing-sys-api — dev environment properties
+# Generated from implementation_plan.md Section 11
+# ============================================================
+
+# HTTP / Runtime
+http:
+  port: "8081"
+
+api:
+  basePath: "/v1/cafs/loan-servicing"
+
+env: "dev"
+
+# Database — catweb (SQL Server)
+db:
+  catweb:
+    url: "jdbc:sqlserver://[MISSING_CONFIG_catweb_dev_host]:1433;databaseName=catweb"
+    driver: "com.microsoft.sqlserver.jdbc.SQLServerDriver"
+    minPoolSize: "2"
+    maxPoolSize: "10"
+    acquisitionTimeout: "30"
+    queryTimeout: "120"
+
+# Anypoint Platform
+anypoint:
+  platform:
+    client_id: "ccd1782afc5e408592cfa1caf9a85700"
+
+api:
+  id: "[MISSING_CONFIG_api_id_dev]"
+
+# Logging
+log:
+  level: "DEBUG"
+  maskFields: "TaxId,BirthDt,PrimaryPhone,PrimaryEmail,AlienRgstrtnNmb"

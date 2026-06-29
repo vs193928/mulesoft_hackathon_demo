@@ -1,0 +1,10 @@
+{
+  "organizationId": "d0bdc583-272a-429e-ae0f-e08b36c7581f",
+  "groupId": "d0bdc583-272a-429e-ae0f-e08b36c7581f",
+  "assetId": "sba-loan-servicing-sys-api",
+  "version": "1.0.1",
+  "name": "SBA CAFS Loan Servicing System API",
+  "apiVersion": "v1",
+  "main": "sba-loan-servicing-sys-api.raml",
+  "classifier": "raml"
+}

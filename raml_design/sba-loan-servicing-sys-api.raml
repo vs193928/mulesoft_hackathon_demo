@@ -1,0 +1,152 @@
+#%RAML 1.0
+title: SBA CAFS Loan Servicing System API
+description: |
+  Modernized REST replacement for the legacy ColdFusion ExtractServicing SOAP operation.
+  Extracts the full servicing record for an SBA loan (7(a), 504, Disaster) from the CAFS
+  back-end database.  Authentication is handled entirely by Omni Gateway (client ID/secret);
+  no credentials appear in the request body.
+version: v1
+mediaType: application/json
+protocols: [ HTTPS ]
+baseUri: /v1/cafs/loan-servicing
+
+uses:
+  ETran: exchange_modules/d0bdc583-272a-429e-ae0f-e08b36c7581f/sba_etran_complex_types/1.0.2/sba_etran_complex_types.raml
+  Lib:   lib/servicing-types.raml
+
+securitySchemes:
+  client_id_enforcement:
+    type: Pass Through
+    description: |
+      Client-ID/Secret enforcement applied at the Omni (Flex) Gateway layer.
+      Consumers must pass client_id and client_secret as HTTP headers.
+    describedBy:
+      headers:
+        client_id:
+          type: string
+          description: Registered Anypoint Platform client application ID.
+          example: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+        client_secret:
+          type: string
+          description: Registered Anypoint Platform client application secret.
+          example: "F1A8343C755E460C86DAE985AA8B7D8C"
+      responses:
+        401:
+          description: Missing or invalid client credentials.
+        403:
+          description: Client application is not authorized for this API.
+
+/loans:
+  description: Loan servicing extract — returns the full servicing snapshot for a single SBA loan.
+  get:
+    displayName: Get Loan Servicing Extract
+    description: |
+      Returns the complete servicing extract for the SBA loan identified by exactly one of
+      the two mutually exclusive query parameters: `loanApplicationNumber` or `loanNumber`.
+      Supplying both or neither results in a 400 Bad Request.
+
+      Replaces legacy SOAP operation: `ExtractServicing / MethodNamePhysical=ExtractServicing`
+    securedBy: [client_id_enforcement]
+    queryParameters:
+      loanApplicationNumber?:
+        displayName: Loan Application Number
+        type: string
+        pattern: "^\\d{1,10}$"
+        minLength: 1
+        maxLength: 10
+        description: |
+          SBA loan application number (up to 10 digits).
+          Mutually exclusive with loanNumber — provide exactly one.
+        example: "9876543210"
+      loanNumber?:
+        displayName: Loan Number
+        type: string
+        pattern: "^\\d{10}$"
+        minLength: 10
+        maxLength: 10
+        description: |
+          SBA 10-digit loan number.
+          Mutually exclusive with loanApplicationNumber — provide exactly one.
+        example: "1234567890"
+    responses:
+      200:
+        description: Full servicing extract for the requested loan.
+        body:
+          application/json:
+            type: Lib.LoanServicingResponse
+            example: !include examples/loan-servicing-response-example.json
+      400:
+        description: |
+          Bad request. Returned when:
+          - Neither loanApplicationNumber nor loanNumber is provided.
+          - Both identifiers are provided simultaneously.
+          - Identifier fails format validation (non-numeric, wrong length).
+        body:
+          application/json:
+            type: Lib.ErrorResponse
+            example:
+              errorCode: "MISSING_IDENTIFIER"
+              errorMessage: "Must provide loanApplicationNumber or loanNumber — not both and not neither."
+              timestamp: "2026-06-28T10:30:00Z"
+      401:
+        description: Missing or invalid client_id / client_secret headers.
+        body:
+          application/json:
+            type: Lib.ErrorResponse
+            example:
+              errorCode: "UNAUTHORIZED"
+              errorMessage: "Client credentials are missing or invalid."
+              timestamp: "2026-06-28T10:30:00Z"
+      403:
+        description: Client application is not authorized to access this API.
+        body:
+          application/json:
+            type: Lib.ErrorResponse
+            example:
+              errorCode: "FORBIDDEN"
+              errorMessage: "Client application is not authorized for this resource."
+              timestamp: "2026-06-28T10:30:00Z"
+      404:
+        description: |
+          No loan found for the supplied identifier, or the requesting lender
+          does not have access to this loan record.
+        body:
+          application/json:
+            type: Lib.ErrorResponse
+            example:
+              errorCode: "LOAN_NOT_FOUND"
+              errorMessage: "No loan found for the supplied identifier, or access is denied."
+              timestamp: "2026-06-28T10:30:00Z"
+      500:
+        description: Unexpected system or database error.
+        body:
+          application/json:
+            type: Lib.ErrorResponse
+            example:
+              errorCode: "INTERNAL_ERROR"
+              errorMessage: "An unexpected error occurred. Please retry or contact support."
+              timestamp: "2026-06-28T10:30:00Z"
+      502:
+        description: Upstream database or downstream service unavailable.
+        body:
+          application/json:
+            type: Lib.ErrorResponse
+            example:
+              errorCode: "BAD_GATEWAY"
+              errorMessage: "Could not reach the upstream data source."
+              timestamp: "2026-06-28T10:30:00Z"
+
+/health:
+  get:
+    displayName: Health Check
+    description: Returns service liveness status and runtime metadata. No authentication required.
+    responses:
+      200:
+        description: Service is healthy.
+        body:
+          application/json:
+            example:
+              status: "UP"
+              api: "sba-loan-servicing-sys-api"
+              version: "v1"
+              timestamp: "2026-06-28T10:30:00Z"
